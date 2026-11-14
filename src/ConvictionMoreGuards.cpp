@@ -19,6 +19,8 @@
 // the spawner starts) of the Coop, FaceOff, Hunter, MultiBB Hunter and Russian spy spawners and
 // rewrites these fields from ConvictionMoreGuards.ini, per game mode. The spawner's own start
 // (vtable +0x4A0) then applies the solo ratios of HunterMatchManager.ini as usual.
+// A checkpoint reload runs init again on the same spawners (see OnInit): the map's values come from the
+// first init of the map, and the fields the checkpoint brought back are only changed by a new setting.
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -28,7 +30,10 @@
 #include <stdarg.h>
 #include <math.h>
 #include <share.h>
+#include <intrin.h>
 #include "scc.h"
+
+#pragma intrinsic(_ReturnAddress)
 
 using scc::g_log;
 using scc::OpenLog;
@@ -41,6 +46,8 @@ namespace {
 
 constexpr DWORD FN_SpawnerInit = 0x006AFEB8;
 constexpr DWORD FN_GetLevelInfo = 0x00592735;  // ALevelInfo* __cdecl()
+constexpr DWORD FN_GetEngine = 0x00792C63;     // UGameEngine* __cdecl()
+constexpr DWORD SLOT_IsSolo = 0x11C;           // engine vtable: int IsSolo()
 constexpr DWORD LI_GameInfo = 0x7FC;
 constexpr DWORD GI_Mode = 0x3FC;               // byte: 1 Hunter, 2 Story, 3 LastStand, 4 FaceOff, 5 Infiltration
 
@@ -81,6 +88,17 @@ const Sig kSigs[] = {
     // Hunter start: solo ratios on +0x394/+0x398/+0x39C/+0x390, solo detection size from +0x4DC
     {0x006B0691, "F3 0F 2A 86 94 03 00 00", "Hunter start initial ratio"},
     {0x006B0757, "F3 0F 2C 86 DC 04 00 00 89 86 20 04 00 00", "Hunter solo detection reinforcement"},
+    {0x006B067A, "E8 E4 25 0E 00 8B 10 8B C8 FF 92 1C 01 00 00", "Hunter start: GetEngine()->IsSolo()"},
+    {FN_GetEngine, "83 3D 78 21 3A 01 00 75 09", "GetEngine"},
+    // MultiBB start saves the pool at +0x4E4, its reset puts it back
+    {0x006B09B0, "8B 81 90 03 00 00 89 81 E4 04 00 00", "MultiBB start saves +0x390"},
+    {0x006B09DE, "8B 87 E4 04 00 00", "MultiBB reset restores +0x390"},
+    // spawner tick: start (+0x4A0) runs while the state byte +0x388 is 0
+    {0x006AF935, "0F B6 86 88 03 00 00", "spawner state +0x388"},
+    {0x006AF985, "8B 06 FF 90 A0 04 00 00", "state 0 calls start"},
+    // the two actor init loops (vtable +0x168): LoadMap, checkpoint load
+    {0x007A1388, "8B 01 FF 90 68 01 00 00", "LoadMap actor init"},
+    {0x0079FF7D, "8B 06 8B CE FF 90 68 01 00 00", "checkpoint load actor init"},
     // spawn group quota checks: live +0x3E4 against max +0x3AC / min +0x3A8
     {0x006A20AF, "33 C0 39 81 8C 03 00 00 74 0E 8B 91 E4 03 00 00 3B 91 AC 03 00 00 7C 03", "group below max"},
     {0x006A20CB, "33 C0 39 81 8C 03 00 00 74 0E 8B 91 E4 03 00 00 3B 91 A8 03 00 00 7C 03", "group below min"},
@@ -208,16 +226,34 @@ const char* ClassName(DWORD vt) {
     return "?";
 }
 
-// Init runs again on the same spawner objects when a checkpoint is reloaded, and the fields then
-// still hold the values written here (the checkpoint was taken after them). Without this table each
-// reload would scale the already scaled values again (10 -> 20 -> 40 -> 80 enemies).
+// Init runs from LoadMap's actor loop (a new map: the fields hold the map's values) and again from the
+// checkpoint load's actor loop on the same spawner objects, whose fields then come back as they were when
+// the checkpoint was saved: what this plugin wrote, then changed by the spawner's start (Hunter solo
+// ratios) and by play (the pool counts down). A re-init must never take those as the map's values, or
+// every reload scales again (10 -> 20 -> 40 -> 80 enemies) and refills the pool.
+constexpr DWORD RET_LoadMapInit = 0x007A1390;     // after LoadMap's call [vtable+0x168]
+constexpr DWORD RET_CheckpointInit = 0x0079FF87;  // after the checkpoint load's call [vtable+0x168]
+constexpr DWORD SP_State = 0x388;                 // byte: 0 = not started (the tick then calls start +0x4A0)
+constexpr DWORD SP_SavedTotal = 0x4E4;            // MultiBB: +0x390 saved at start, put back by its reset
+
+struct Vals {
+    int total, init, wave, kills, maxA, det;
+    float solo;
+};
+
+Vals ReadVals(BYTE* sp, bool hunterClass) {
+    return Vals{I32(sp, SP_Total),     I32(sp, SP_Initial),    I32(sp, SP_Wave),
+                I32(sp, SP_Kills),     I32(sp, SP_MaxActive),  I32(sp, SP_DetectReinf),
+                hunterClass ? F32(sp, SP_SoloDetectReinf) : 0.0f};
+}
+
 struct Seen {
     BYTE* sp;
-    BYTE* level;  // GetLevelInfo() at the time; a new level means a new spawner
-    int total0, init0, wave0, kills0, max0, det0;
-    float solo0;
+    BYTE* level;  // GetLevelInfo() at the first init
+    DWORD gen;    // scc::LevelGen() at the first init
+    Vals orig;    // the map's values
     DWORD flags0;
-    int initW, totalW;  // what was written
+    Vals w;       // what the last init left in the fields (before start)
 };
 constexpr int kMaxSeen = 256;
 Seen g_seen[kMaxSeen];
@@ -227,12 +263,6 @@ Seen* FindSeen(BYTE* sp, BYTE* level) {
     for (int i = 0; i < g_nSeen; ++i)
         if (g_seen[i].sp == sp && g_seen[i].level == level) return &g_seen[i];
     return nullptr;
-}
-
-// True when the spawner still holds the counts this plugin wrote into it (a checkpoint reload of the
-// same spawner). Only these two: the spawner's start rewrites wave size, kills and detection size.
-bool StillWritten(BYTE* sp, const Seen* s) {
-    return I32(sp, SP_Initial) == s->initW && (s->totalW < 0 || I32(sp, SP_Total) <= s->totalW);
 }
 
 // Spawn groups (AECoopSpawnGroup): +0x388/+0x38C spawn points, +0x3A8 min, +0x3AC max (m_iMaxNPCNumber),
@@ -245,15 +275,19 @@ struct GroupSeen {
 constexpr int kMaxGroups = 512;
 GroupSeen g_groups[kMaxGroups];
 int g_nGroups = 0;
-BYTE* g_lastLevel = nullptr;
+DWORD g_tableGen = 0;
+BYTE* g_tableLevel = nullptr;
+bool g_tableUsed = false;
 
-// Both tables are keyed by heap addresses. A new LevelInfo means a new map, so every entry is stale:
-// drop them all, or a spawner or group reusing an old address could pick up another map's values
-// (and the two co-op PCs, with different heap histories, would then set up different counts).
-void ForgetOldLevel(BYTE* level) {
-    if (level == g_lastLevel) return;
+// Both tables are keyed by heap addresses: a spawner or group of a new map can sit where an old one was
+// (and the two co-op PCs have different heaps). The first LoadMap init of a map load drops them all.
+// scc::LevelGen() is bumped after LoadMap's init loop, so all inits of one map load see the same value.
+void ForgetOldLevel(BYTE* level, DWORD gen) {
+    if (g_tableUsed && gen == g_tableGen && level == g_tableLevel) return;
     if (g_nSeen || g_nGroups) Log("New level (%p): forgetting %d spawners and %d groups of the last one", level, g_nSeen, g_nGroups);
-    g_lastLevel = level;
+    g_tableUsed = true;
+    g_tableGen = gen;
+    g_tableLevel = level;
     g_nSeen = 0;
     g_nGroups = 0;
 }
@@ -271,11 +305,9 @@ int ScaleGroups(BYTE* arr, BYTE* level, double fMin, double fMax) {
             if (g_groups[k].g == g && g_groups[k].level == level) gs = &g_groups[k];
         int curMin = I32(g, GRP_Min), curMax = I32(g, GRP_Max);
         if (gs && curMin == gs->minW && curMax == gs->maxW) {
-            if (gs->minW != gs->min0 || gs->maxW != gs->max0) {
-                // already scaled in this level (a group listed twice, or a checkpoint reload)
-                curMin = gs->min0;
-                curMax = gs->max0;
-            }
+            // set up before in this level (a group listed twice, or a checkpoint reload): from the originals
+            curMin = gs->min0;
+            curMax = gs->max0;
         }
         if (!gs) {
             if (g_nGroups == kMaxGroups) g_nGroups = 0;
@@ -317,130 +349,149 @@ void RestoreGroups(BYTE* arr, BYTE* level) {
     }
 }
 
-// A spawner this plugin changed earlier in the level is set up again (checkpoint reload) while the
-// plugin or its mode is now off: put the map's values back instead of keeping the scaled ones.
-void Restore(BYTE* sp, BYTE* level) {
-    Seen* seen = FindSeen(sp, level);
-    if (!seen || !StillWritten(sp, seen)) return;
-    DWORD vt = *reinterpret_cast<DWORD*>(sp);
-    I32(sp, SP_Total) = seen->total0;
-    I32(sp, SP_Initial) = seen->init0;
-    I32(sp, SP_Wave) = seen->wave0;
-    I32(sp, SP_Kills) = seen->kills0;
-    I32(sp, SP_MaxActive) = seen->max0;
-    I32(sp, SP_DetectReinf) = seen->det0;
-    *reinterpret_cast<DWORD*>(sp + SP_Flags) = seen->flags0;
-    if (vt == VT_HunterSpawner || vt == VT_MultiBBHunterSpawner) F32(sp, SP_SoloDetectReinf) = seen->solo0;
-    seen->initW = seen->init0;
-    seen->totalW = seen->total0;
-    RestoreGroups(sp + SP_InitGroups, level);
-    RestoreGroups(sp + SP_ReinfGroups, level);
-    Log("%s spawner %p re-initialised while off: the map's values restored (initial %d, total %d)", ClassName(vt),
-        sp, seen->init0, seen->total0);
+// A re-init field: cur is what the checkpoint brought back, w what the last init wrote, n the new target.
+// Same target: left as it is (vanilla keeps the checkpoint's value). Otherwise the change is applied to
+// what start and play made of w (solo ratios, the pool counted down).
+int Rescale(int cur, int w, int n, int minV) {
+    if (n == w) return cur;
+    if (cur == w || n < 0 || w <= 0 || cur < 0) return n;
+    int r = (int)floor(cur * (double)n / w + 0.5);
+    return r < minV ? minV : r;
 }
 
-void OnInit(BYTE* sp) {
+bool SameVals(const Vals& a, const Vals& b) {
+    return a.total == b.total && a.init == b.init && a.wave == b.wave && a.kills == b.kills && a.maxA == b.maxA &&
+           a.det == b.det && a.solo == b.solo;
+}
+
+bool IsSolo() {
+    BYTE* eng = reinterpret_cast<BYTE* (__cdecl*)()>(FN_GetEngine)();
+    if (!eng) return false;
+    using Fn = int(__fastcall*)(BYTE*, void*);
+    return reinterpret_cast<Fn>((*reinterpret_cast<DWORD**>(eng))[SLOT_IsSolo / 4])(eng, nullptr) != 0;
+}
+
+void OnInit(BYTE* sp, DWORD ret) {
     // The hook is installed either way, so a reload can switch [General] / mode Enabled.
     BYTE* level = reinterpret_cast<BYTE* (__cdecl*)()>(FN_GetLevelInfo)();
-    ForgetOldLevel(level);
-    if (!g_enabled) return Restore(sp, level);
+    DWORD gen = scc::LevelGen();
+    bool mapLoad = ret == RET_LoadMapInit;
+    if (mapLoad) ForgetOldLevel(level, gen);
     DWORD vt = *reinterpret_cast<DWORD*>(sp);
-    int mode = CurrentMode();
-    if (mode < 1 || mode > 5 || mode == 3) return Restore(sp, level);
-    // Spawners of other modes are initialised too; only touch the ones the mode uses.
     bool hunterClass = vt == VT_HunterSpawner || vt == VT_MultiBBHunterSpawner;
-    bool fits = ((mode == 1 || mode == 5) && hunterClass) || (mode == 4 && vt == VT_FaceoffSpawner) ||
-                (mode == 2 && (vt == VT_CoopSpawner || vt == VT_RussianSpySpawner));
-    if (!fits) return Restore(sp, level);
-    ModeCfg& c = g_mode[mode];
-    if (!c.enabled) return Restore(sp, level);
-
-    int total0 = I32(sp, SP_Total), init0 = I32(sp, SP_Initial), wave0 = I32(sp, SP_Wave);
-    int kills0 = I32(sp, SP_Kills), max0 = I32(sp, SP_MaxActive), det0 = I32(sp, SP_DetectReinf);
-    DWORD flags0 = *reinterpret_cast<DWORD*>(sp + SP_Flags);
-    float soloStart = hunterClass ? F32(sp, SP_SoloDetectReinf) : 0.0f;
 
     Seen* seen = FindSeen(sp, level);
-    if (seen && StillWritten(sp, seen)) {
-        // Re-init of a spawner already set up in this level: start again from the map's values.
-        Log("Spawner %p re-initialised (checkpoint reload?): using the map's values again", sp);
-        total0 = seen->total0;
-        init0 = seen->init0;
-        wave0 = seen->wave0;
-        kills0 = seen->kills0;
-        max0 = seen->max0;
-        det0 = seen->det0;
-        flags0 = seen->flags0;
-        soloStart = seen->solo0;
-        if (hunterClass) F32(sp, SP_SoloDetectReinf) = soloStart;
-    } else {
-        if (!seen) {
-            if (g_nSeen == kMaxSeen) g_nSeen = 0;  // very long session: start over
-            seen = &g_seen[g_nSeen++];
-        }
-        *seen = Seen{sp, level, total0, init0, wave0, kills0, max0, det0, soloStart, flags0, 0, 0};
+    // Not a checkpoint reload (an unknown caller): only trust an entry of this map load.
+    if (seen && (mapLoad || (ret != RET_CheckpointInit && gen - seen->gen > 1))) {
+        *seen = g_seen[--g_nSeen];
+        seen = nullptr;
     }
+    bool reinit = seen != nullptr;
+    DWORD flags = *reinterpret_cast<DWORD*>(sp + SP_Flags);
+    if (!reinit) {
+        if (g_nSeen == kMaxSeen) g_nSeen = 0;  // very long session: start over
+        seen = &g_seen[g_nSeen++];
+        Vals v = ReadVals(sp, hunterClass);
+        *seen = Seen{sp, level, gen, v, flags, v};
+    }
+    const Vals& o = seen->orig;
 
-    int init = Apply(c.initial, init0, 0);
-    int total = total0;
-    if (c.total.kind == V_UNLIMITED) total = -1;
-    else if (total0 >= 0 || c.total.kind == V_SET) total = Apply(c.total, total0, 0);
-    int wave = Apply(c.wave, wave0, 1);
-    int kills = Apply(c.kills, kills0, 1);
-    int det = Apply(c.detect, det0, 0);
-    int maxA = max0;
-    if (c.maxActive.kind == V_AUTO) {
-        // enough room for the whole initial wave, and never below vanilla
-        if (init > maxA) maxA = init;
-    } else {
-        maxA = Apply(c.maxActive, max0, 1);
-    }
+    int mode = CurrentMode();
+    // Spawners of other modes are initialised too; only touch the ones the mode uses.
+    bool fits = ((mode == 1 || mode == 5) && hunterClass) || (mode == 4 && vt == VT_FaceoffSpawner) ||
+                (mode == 2 && (vt == VT_CoopSpawner || vt == VT_RussianSpySpawner));
+    const ModeCfg* c = (g_enabled && fits && g_mode[mode].enabled) ? &g_mode[mode] : nullptr;
 
-    I32(sp, SP_Initial) = init;
-    I32(sp, SP_Total) = total;
-    I32(sp, SP_Wave) = wave;
-    I32(sp, SP_Kills) = kills;
-    I32(sp, SP_DetectReinf) = det;
-    I32(sp, SP_MaxActive) = maxA;
-    seen->initW = init;
-    seen->totalW = total;
-    float solo0 = 0, solo = 0;
-    if (hunterClass) {
-        solo0 = solo = F32(sp, SP_SoloDetectReinf);
-        if (c.detectSolo.kind != V_KEEP && c.detectSolo.kind != V_AUTO && c.detectSolo.kind != V_UNLIMITED) {
-            solo = (float)Apply(c.detectSolo, (int)solo0, 0);
-            F32(sp, SP_SoloDetectReinf) = solo;
+    Vals n = o;
+    bool capsOff = false;
+    if (c) {
+        n.init = Apply(c->initial, o.init, 0);
+        if (c->total.kind == V_UNLIMITED) n.total = -1;
+        else if (o.total >= 0 || c->total.kind == V_SET) n.total = Apply(c->total, o.total, 0);
+        n.wave = Apply(c->wave, o.wave, 1);
+        n.kills = Apply(c->kills, o.kills, 1);
+        n.det = Apply(c->detect, o.det, 0);
+        if (c->maxActive.kind == V_AUTO) {
+            // enough room for the whole initial wave, and never below vanilla
+            if (n.init > n.maxA) n.maxA = n.init;
+        } else {
+            n.maxA = Apply(c->maxActive, o.maxA, 1);
         }
+        if (hunterClass && c->detectSolo.kind != V_KEEP && c->detectSolo.kind != V_AUTO && c->detectSolo.kind != V_UNLIMITED)
+            n.solo = (float)Apply(c->detectSolo, (int)o.solo, 0);
+        capsOff = c->ignoreGroupCaps != 0;
     }
-    *reinterpret_cast<DWORD*>(sp + SP_Flags) = c.ignoreGroupCaps ? (flags0 & ~FLAG_GroupCaps) : flags0;
+    if (!reinit && !c) return;  // the map's values stay; recorded for a later re-init
+
+    bool wasOn = !SameVals(seen->w, o) || (flags & FLAG_GroupCaps) != (seen->flags0 & FLAG_GroupCaps);
+    if (!c && !wasOn) return;  // nothing of this plugin's left in the spawner
+    Vals cur = ReadVals(sp, hunterClass);
+    if (!reinit) {
+        I32(sp, SP_Initial) = n.init;
+        I32(sp, SP_Total) = n.total;
+        I32(sp, SP_Wave) = n.wave;
+        I32(sp, SP_Kills) = n.kills;
+        I32(sp, SP_DetectReinf) = n.det;
+        I32(sp, SP_MaxActive) = n.maxA;
+    } else {
+        const Vals& w = seen->w;
+        bool started = sp[SP_State] != 0;
+        I32(sp, SP_Initial) = Rescale(cur.init, w.init, n.init, 0);
+        I32(sp, SP_Total) = Rescale(cur.total, w.total, n.total, 0);
+        I32(sp, SP_Wave) = Rescale(cur.wave, w.wave, n.wave, 1);
+        I32(sp, SP_Kills) = Rescale(cur.kills, w.kills, n.kills, 1);
+        I32(sp, SP_MaxActive) = Rescale(cur.maxA, w.maxA, n.maxA, 1);
+        // Hunter start in solo replaced the detection size with the solo one.
+        if (hunterClass && started && IsSolo())
+            I32(sp, SP_DetectReinf) = Rescale(cur.det, (int)w.solo, (int)n.solo, 0);
+        else
+            I32(sp, SP_DetectReinf) = Rescale(cur.det, w.det, n.det, 0);
+        // MultiBB reset puts back the pool saved at start: the full pool of the old setting.
+        if (vt == VT_MultiBBHunterSpawner && started && w.total != n.total && I32(sp, SP_SavedTotal) == w.total)
+            I32(sp, SP_SavedTotal) = n.total;
+    }
+    if (hunterClass) F32(sp, SP_SoloDetectReinf) = n.solo;
+    // Only the group-cap bit: the other flags are live state (enabled, reinforcements sent, finished).
+    DWORD cap = capsOff ? 0 : (seen->flags0 & FLAG_GroupCaps);
+    *reinterpret_cast<DWORD*>(sp + SP_Flags) = (flags & ~FLAG_GroupCaps) | cap;
+    seen->w = n;
 
     // Spawn groups: with caps on (flag 0x200) the initial wave first fills every group up to its
     // minimum, which is what puts guards in each designed spot (an area's plaza, for example).
     // Scale those quotas with the enemy count instead of switching the caps off.
-    double fInit = init0 > 0 ? (double)init / init0 : 1.0;
+    double fInit = o.init > 0 ? (double)n.init / o.init : 1.0;
     double fMax = fInit;
-    if (max0 > 0 && (double)maxA / max0 > fMax) fMax = (double)maxA / max0;
-    if (total0 > 0 && total > 0 && (double)total / total0 > fMax) fMax = (double)total / total0;
+    if (o.maxA > 0 && (double)n.maxA / o.maxA > fMax) fMax = (double)n.maxA / o.maxA;
+    if (o.total > 0 && n.total > 0 && (double)n.total / o.total > fMax) fMax = (double)n.total / o.total;
     int groups = 0;
-    if (c.scaleGroups && !c.ignoreGroupCaps && (flags0 & FLAG_GroupCaps) && fMax > 1.0) {
+    if (c && c->scaleGroups && !capsOff && (seen->flags0 & FLAG_GroupCaps) && fMax > 1.0) {
         groups += ScaleGroups(sp + SP_InitGroups, level, fInit, fMax);
         groups += ScaleGroups(sp + SP_ReinfGroups, level, fInit, fMax);
+    } else {
+        RestoreGroups(sp + SP_InitGroups, level);
+        RestoreGroups(sp + SP_ReinfGroups, level);
     }
 
-    Log("%s spawner %p (BB%d, %s): initial %d->%d, total %d->%d, max active %d->%d, wave %d->%d, kills %d->%d, "
-        "detection %d->%d, solo detection %.0f->%.0f, group caps %s, %d groups scaled (min x%.2f, max x%.2f)",
-        ClassName(vt), sp, I32(sp, SP_BlackBox), ModeName(mode), init0, init, total0, total, max0, maxA, wave0, wave,
-        kills0, kills, det0, det, solo0, solo,
-        (flags0 & FLAG_GroupCaps) ? (c.ignoreGroupCaps ? "on->off" : "on") : "off", groups, fInit, fMax);
+    if (!c) {
+        Log("%s spawner %p re-initialised while off: the map's values back (initial %d, total %d -> %d)", ClassName(vt),
+            sp, o.init, cur.total, I32(sp, SP_Total));
+        return;
+    }
+    Log("%s spawner %p (BB%d, %s%s): initial %d->%d, total %d->%d (now %d), max active %d->%d, wave %d->%d, "
+        "kills %d->%d, detection %d->%d, solo detection %.0f->%.0f, group caps %s, %d groups scaled (min x%.2f, max x%.2f)",
+        ClassName(vt), sp, I32(sp, SP_BlackBox), ModeName(mode), reinit ? ", checkpoint re-init" : "", o.init, n.init,
+        o.total, n.total, I32(sp, SP_Total), o.maxA, n.maxA, o.wave, n.wave, o.kills, n.kills, o.det, n.det, o.solo,
+        n.solo, (seen->flags0 & FLAG_GroupCaps) ? (capsOff ? "on->off" : "on") : "off", groups, fInit, fMax);
 }
 
 using InitFn = void(__fastcall*)(BYTE* sp, void* edx);
 InitFn g_origInit;
 
 void __fastcall Hook_Init(BYTE* sp, void* edx) {
+    DWORD ret = reinterpret_cast<DWORD>(_ReturnAddress());
     g_origInit(sp, edx);
     __try {
-        OnInit(sp);
+        OnInit(sp, ret);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         Log("Spawner %p: override faulted (code %08lX)", sp, GetExceptionCode());
     }
@@ -480,6 +531,7 @@ void Install() {
         }
     }
     if (!ok) return;
+    if (!scc::InstallLevelGen()) Log("Map load counter not available: a spawner's table entry is trusted by call site only");
     g_origInit = reinterpret_cast<InitFn>(FN_SpawnerInit);
     for (DWORD vt : vts) {
         if (!PatchSlot(vt, SLOT_Init, reinterpret_cast<DWORD>(&Hook_Init))) Log("Could not patch %08lX", vt);
