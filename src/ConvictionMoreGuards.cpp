@@ -462,7 +462,7 @@ void Install() {
     }
     bool ok = true;
     for (const Sig& s : kSigs) {
-        // the init entry may already carry another plugin's jmp (ConvictionDeniableOpsNPCs)
+        // the init entry may already carry another mod's jmp
         if (s.va == FN_SpawnerInit && *reinterpret_cast<BYTE*>(s.va) == 0xE9) continue;
         if (!CheckBytes(s.va, s.hex)) {
             Log("Signature mismatch at %08lX (%s); disabled", s.va, s.what);
