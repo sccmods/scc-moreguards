@@ -515,22 +515,6 @@ bool PatchSlot(DWORD vt, DWORD slot, DWORD fn) {
     return true;
 }
 
-// scc::InstallLevelGen() only knows the retail LoadMap call (0x7A186A -> 0x795364). The Ubisoft Connect
-// LoadMap makes the same call at 0x7A1D92 (-> 0x7955A6, thiscall(engine, float), ret 4). Same shared
-// counter, flag and stub, so whichever mod comes first hooks the site once.
-bool InstallLevelGenAnyBuild() {
-    if (scc::GameBuild() != scc::BUILD_UBI2015) return scc::InstallLevelGen();
-    scc::LevelShared* s = scc::LevelBlock();
-    if (!s) return false;
-    if (s->hooked) return true;
-    scc::PatchLock lock;
-    if (s->hooked) return true;
-    if (!CheckBytes(0x007955A6, "83 3D ?? ?? ?? ?? 00 75 25 F3 0F 10 44 24 04")) return false;
-    int r = scc::ChainCall5(0x007A1D92, 0x007955A6, reinterpret_cast<void*>(&scc::LevelLoadStub), &scc::g_levelNext);
-    if (r > 0) s->hooked = 1;
-    return r > 0;
-}
-
 void Install() {
     const int build = scc::GameBuild();
     Log("Game build: %s", scc::BuildName(build));
@@ -562,7 +546,7 @@ void Install() {
         }
     }
     if (!ok) return;
-    if (!InstallLevelGenAnyBuild()) Log("Map load counter not available: a spawner's table entry is trusted by call site only");
+    if (!scc::InstallLevelGen()) Log("Map load counter not available: a spawner's table entry is trusted by call site only");
     g_origInit = reinterpret_cast<InitFn>(FN_SpawnerInit);
     for (DWORD vt : vts) {
         if (!PatchSlot(vt, SLOT_Init, reinterpret_cast<DWORD>(&Hook_Init))) Log("Could not patch %08lX", vt);
