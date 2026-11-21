@@ -1,0 +1,379 @@
+# ConvictionMoreGuards: the INI's ;@ text in every language the mod manager offers. UTF-8.
+# One group per English text (en=...), then each language. check-ini lists what is missing.
+
+en=MORE GUARDS
+fr=PLUS DE GARDES
+it=PIÙ GUARDIE
+de=MEHR WACHEN
+es=MÁS GUARDIAS
+nb=FLERE VAKTER
+nl=MEER BEWAKERS
+sv=FLER VAKTER
+da=FLERE VAGTER
+ru=БОЛЬШЕ ОХРАНЫ
+uk=БІЛЬШЕ ОХОРОНЦІВ
+zh=更多守卫
+
+en=More enemies in Deniable Ops.
+fr=Plus d'ennemis en Opérations confidentielles.
+it=Più nemici in Operazioni segrete.
+de=Mehr Gegner in Nebenmissionen.
+es=Más enemigos en Operaciones Secretas.
+nb=Flere fiender i Bestridelige operasjoner.
+nl=Meer vijanden in Geheime missies.
+sv=Fler fiender i Hemliga uppdrag.
+da=Flere fjender i Deniable Ops.
+ru=Больше врагов в Deniable Ops.
+uk=Більше ворогів у Deniable Ops.
+zh=秘密行动中敌人更多。
+
+en=REINFORCED
+fr=RENFORCÉ
+it=RINFORZATO
+de=VERSTÄRKT
+es=REFORZADO
+nb=FORSTERKET
+nl=VERSTERKT
+sv=FÖRSTÄRKT
+da=FORSTÆRKET
+ru=УСИЛЕННЫЙ
+uk=ПОСИЛЕНО
+zh=加强
+
+en=20% more enemies in Hunter and Infiltration.
+fr=20 % d'ennemis en plus en Chasseur et Infiltration.
+it=20% di nemici in più in Cacciatore e Infiltrazione.
+de=20 % mehr Gegner in Jäger und Infiltration.
+es=Un 20% más de enemigos en Caza e Infiltración.
+nb=20% flere fiender i Jeger og Infiltrering.
+nl=20% meer vijanden in Jager en Infiltratie.
+sv=20% fler fiender i Jägare och Infiltration.
+da=20 % flere fjender i Jæger og Infiltration.
+ru=На 20% больше врагов в «Охотнике» и «Проникновении».
+uk=На 20% більше ворогів у режимах Мисливець і Проникнення.
+zh=猎人和渗透模式中敌人增加 20%。
+
+en=HEAVY
+fr=LOURD
+it=PESANTE
+de=STARK
+es=INTENSO
+nb=TUNG
+nl=ZWAAR
+sv=TUNG
+da=TUNG
+ru=ПЛОТНЫЙ
+uk=БАГАТО
+zh=重兵
+
+en=50% more enemies.
+fr=50 % d'ennemis en plus.
+it=50% di nemici in più.
+de=50 % mehr Gegner.
+es=Un 50% más de enemigos.
+nb=50% flere fiender.
+nl=50% meer vijanden.
+sv=50% fler fiender.
+da=50 % flere fjender.
+ru=На 50% больше врагов.
+uk=На 50% більше ворогів.
+zh=敌人增加 50%。
+
+en=DOUBLED
+fr=DOUBLÉ
+it=DOPPIO
+de=VERDOPPELT
+es=DOBLE
+nb=DOBLET
+nl=VERDUBBELD
+sv=DUBBELT
+da=FORDOBLET
+ru=ДВОЙНОЙ
+uk=ПОДВІЙНО
+zh=双倍
+
+en=Twice the enemies.
+fr=Deux fois plus d'ennemis.
+it=Il doppio dei nemici.
+de=Doppelt so viele Gegner.
+es=El doble de enemigos.
+nb=Dobbelt så mange fiender.
+nl=Twee keer zoveel vijanden.
+sv=Dubbelt så många fiender.
+da=Dobbelt så mange fjender.
+ru=Вдвое больше врагов.
+uk=Удвічі більше ворогів.
+zh=敌人数量翻倍。
+
+en=ENABLED
+fr=ACTIVÉ
+it=ATTIVA
+de=AKTIVIERT
+es=ACTIVADO
+nb=AKTIVERT
+nl=INGESCHAKELD
+sv=AKTIVERAD
+da=AKTIVERET
+ru=ВКЛЮЧЕНО
+uk=УВІМКНЕНО
+zh=启用
+
+en=Turns this mod's effect on.
+fr=Active l'effet de ce mod.
+it=Attiva l'effetto di questa mod.
+de=Schaltet die Mod ein.
+es=Activa el efecto de este mod.
+nb=Slår på effekten av modden.
+nl=Schakelt het effect van deze mod in.
+sv=Slår på moddens effekt.
+da=Slår moddens effekt til.
+ru=Включает эффект этого мода.
+uk=Вмикає дію цього моду.
+zh=开启此模组的效果。
+
+en=Use more enemies in this mode.
+fr=Plus d'ennemis dans ce mode.
+it=Più nemici in questa modalità.
+de=In diesem Modus mehr Gegner einsetzen.
+es=Usa más enemigos en este modo.
+nb=Bruk flere fiender i denne modusen.
+nl=Gebruik meer vijanden in deze modus.
+sv=Använd fler fiender i det här läget.
+da=Brug flere fjender i denne spiltype.
+ru=Больше врагов в этом режиме.
+uk=Більше ворогів у цьому режимі.
+zh=在此模式中增加敌人。
+
+en=STARTING ENEMIES
+fr=ENNEMIS AU DÉPART
+it=NEMICI INIZIALI
+de=GEGNER ZU BEGINN
+es=ENEMIGOS INICIALES
+nb=FIENDER VED START
+nl=VIJANDEN BIJ START
+sv=FIENDER VID START
+da=FJENDER VED START
+ru=ВРАГОВ В НАЧАЛЕ
+uk=ВОРОГІВ НА ПОЧАТКУ
+zh=初始敌人
+
+en=Enemies when an area starts. x1.2 = 20% more.
+fr=Ennemis au début d'une zone. x1.2 = 20 % de plus.
+it=Nemici all'inizio di un'area. x1.2 = 20% in più.
+de=Gegner zu Beginn eines Gebiets. x1.2 = 20 % mehr.
+es=Enemigos al empezar una zona. x1.2 = un 20% más.
+nb=Fiender når et område starter. x1.2 = 20% flere.
+nl=Vijanden aan het begin van een gebied. x1.2 = 20% meer.
+sv=Fiender när ett område börjar. x1.2 = 20% fler.
+da=Fjender, når et område starter. x1.2 = 20 % flere.
+ru=Врагов в начале зоны. x1.2 = на 20% больше.
+uk=Вороги на початку зони. x1.2 = на 20% більше.
+zh=区域开始时的敌人数。x1.2 = 增加 20%。
+
+en=TOTAL ENEMIES
+fr=TOTAL D'ENNEMIS
+it=NEMICI TOTALI
+de=GEGNER GESAMT
+es=ENEMIGOS TOTALES
+nb=FIENDER TOTALT
+nl=TOTAAL VIJANDEN
+sv=TOTALT ANTAL FIENDER
+da=FJENDER I ALT
+ru=ВСЕГО ВРАГОВ
+uk=УСЬОГО ВОРОГІВ
+zh=敌人总数
+
+en=All enemies in an area. x1.2 = 20% more.
+fr=Tous les ennemis d'une zone. x1.2 = 20 % de plus.
+it=Tutti i nemici di un'area. x1.2 = 20% in più.
+de=Alle Gegner in einem Gebiet. x1.2 = 20 % mehr.
+es=Todos los enemigos de una zona. x1.2 = un 20% más.
+nb=Alle fiender i et område. x1.2 = 20% flere.
+nl=Alle vijanden in een gebied. x1.2 = 20% meer.
+sv=Alla fiender i ett område. x1.2 = 20% fler.
+da=Alle fjender i et område. x1.2 = 20 % flere.
+ru=Всего врагов в зоне. x1.2 = на 20% больше.
+uk=Усі вороги в зоні. x1.2 = на 20% більше.
+zh=一个区域内的全部敌人。x1.2 = 增加 20%。
+
+en=MAX ALIVE AT ONCE
+fr=MAX EN VIE EN MÊME TEMPS
+it=MAX VIVI INSIEME
+de=MAX. GLEICHZEITIG LEBEND
+es=MÁX. VIVOS A LA VEZ
+nb=MAKS I LIVE SAMTIDIG
+nl=MAX. TEGELIJK IN LEVEN
+sv=MAX LEVANDE SAMTIDIGT
+da=MAKS. I LIVE PÅ ÉN GANG
+ru=МАКС. ЖИВЫХ ОДНОВРЕМЕННО
+uk=МАКС. ЖИВИХ ОДНОЧАСНО
+zh=同时存活上限
+
+en=Most enemies alive at the same time.
+fr=Nombre maximum d'ennemis en vie en même temps.
+it=Numero massimo di nemici vivi contemporaneamente.
+de=Höchstzahl gleichzeitig lebender Gegner.
+es=Número máximo de enemigos vivos al mismo tiempo.
+nb=Høyeste antall fiender i live samtidig.
+nl=Maximaal aantal vijanden tegelijk in leven.
+sv=Max antal fiender vid liv samtidigt.
+da=Højeste antal fjender i live på samme tid.
+ru=Наибольшее число живых врагов одновременно.
+uk=Найбільше живих ворогів одночасно.
+zh=同时存活的敌人上限。
+
+en=WAVE SIZE
+fr=TAILLE DES VAGUES
+it=DIMENSIONE ONDATA
+de=WELLENGRÖSSE
+es=TAMAÑO DE OLEADA
+nb=BØLGESTØRRELSE
+nl=GROOTTE GOLF
+sv=VÅGSTORLEK
+da=BØLGESTØRRELSE
+ru=РАЗМЕР ВОЛНЫ
+uk=РОЗМІР ХВИЛІ
+zh=每波人数
+
+en=Enemies per new wave.
+fr=Ennemis par nouvelle vague.
+it=Nemici per ogni nuova ondata.
+de=Gegner pro neuer Welle.
+es=Enemigos por cada nueva oleada.
+nb=Fiender per ny bølge.
+nl=Vijanden per nieuwe golf.
+sv=Fiender per ny våg.
+da=Fjender pr. ny bølge.
+ru=Врагов в каждой новой волне.
+uk=Ворогів у новій хвилі.
+zh=每一新波次的敌人数。
+
+en=KILLS FOR NEXT WAVE
+fr=ÉLIMINATIONS AVANT VAGUE
+it=UCCISIONI PER ONDATA
+de=KILLS FÜR NÄCHSTE WELLE
+es=BAJAS PARA LA SIGUIENTE OLEADA
+nb=DREP FOR NESTE BØLGE
+nl=KILLS VOOR VOLGENDE GOLF
+sv=DÖDADE FÖR NÄSTA VÅG
+da=DRAB FØR NÆSTE BØLGE
+ru=УБИЙСТВ ДО ВОЛНЫ
+uk=ВБИВСТВ ДО НОВОЇ ХВИЛІ
+zh=下一波所需击杀
+
+en=Kills needed before the next wave comes.
+fr=Éliminations nécessaires avant l'arrivée de la vague suivante.
+it=Uccisioni necessarie prima della prossima ondata.
+de=Nötige Kills, bevor die nächste Welle kommt.
+es=Bajas necesarias antes de que llegue la siguiente oleada.
+nb=Drap som trengs før neste bølge kommer.
+nl=Benodigde kills voordat de volgende golf komt.
+sv=Dödade fiender som krävs innan nästa våg kommer.
+da=Drab, der kræves, før næste bølge kommer.
+ru=Сколько нужно убить до прихода следующей волны.
+uk=Скільки вбивств потрібно до приходу наступної хвилі.
+zh=下一波到来前所需的击杀数。
+
+en=BACKUP WHEN SPOTTED
+fr=RENFORTS SI REPÉRÉ
+it=RINFORZI SE SCOPERTO
+de=VERSTÄRKUNG BEI ENTDECKUNG
+es=REFUERZOS AL DETECTARTE
+nb=FORSTERKNING VED OPPDAGELSE
+nl=VERSTERKING BIJ ONTDEKKING
+sv=FÖRSTÄRKNING VID UPPTÄCKT
+da=FORSTÆRKNING VED OPDAGELSE
+ru=ПОДКРЕПЛЕНИЕ ПРИ ОБНАРУЖЕНИИ
+uk=ПІДКРІПЛЕННЯ ПІСЛЯ ВИЯВЛЕННЯ
+zh=被发现时增援
+
+en=Extra enemies that arrive when you're seen.
+fr=Ennemis en plus qui arrivent quand vous êtes vu.
+it=Nemici extra che arrivano quando vieni visto.
+de=Zusätzliche Gegner, die kommen, wenn du gesehen wirst.
+es=Enemigos extra que llegan cuando te ven.
+nb=Ekstra fiender som kommer når du blir sett.
+nl=Extra vijanden die komen als je gezien wordt.
+sv=Extra fiender som kommer när du blir sedd.
+da=Ekstra fjender, der ankommer, når du bliver set.
+ru=Дополнительные враги, которые прибывают, когда вас заметили.
+uk=Додаткові вороги, що прибувають, коли вас помітили.
+zh=你被发现时额外到来的敌人。
+
+en=BACKUP WHEN SPOTTED (SOLO)
+fr=RENFORTS SI REPÉRÉ (SOLO)
+it=RINFORZI SE SCOPERTO (SINGOLO)
+de=VERSTÄRKUNG BEI ENTDECKUNG (SOLO)
+es=REFUERZOS AL DETECTARTE (SOLO)
+nb=FORSTERKNING VED OPPDAGELSE (SOLO)
+nl=VERSTERKING BIJ ONTDEKKING (SOLO)
+sv=FÖRSTÄRKNING VID UPPTÄCKT (SOLO)
+da=FORSTÆRKNING VED OPDAGELSE (SOLO)
+ru=ПОДКРЕПЛЕНИЕ ПРИ ОБНАРУЖЕНИИ (СОЛО)
+uk=ПІДКРІПЛЕННЯ ПІСЛЯ ВИЯВЛЕННЯ (СОЛО)
+zh=被发现时增援（单人）
+
+en=Same, when playing alone.
+fr=Pareil, en jouant seul.
+it=Come sopra, quando giochi da solo.
+de=Dasselbe, wenn du allein spielst.
+es=Lo mismo, cuando juegas en solitario.
+nb=Det samme når du spiller alene.
+nl=Hetzelfde, als je alleen speelt.
+sv=Samma sak, när du spelar ensam.
+da=Det samme, når du spiller alene.
+ru=То же при игре в одиночку.
+uk=Те саме, коли граєте самі.
+zh=同上，单人游戏时。
+
+en=IGNORE SPAWN SPOT LIMITS
+fr=IGNORER LIMITES D'APPARITION
+it=IGNORA LIMITI PUNTI DI COMPARSA
+de=SPAWNPUNKT-LIMITS IGNORIEREN
+es=SIN LÍMITES POR PUNTO DE APARICIÓN
+nb=IGNORER GRENSER FOR STARTPUNKT
+nl=SPAWNLIMIETEN NEGEREN
+sv=IGNORERA SPAWNGRÄNSER
+da=IGNORÉR SPAWNPUNKTGRÆNSER
+ru=БЕЗ ЛИМИТА ТОЧЕК ПОЯВЛЕНИЯ
+uk=БЕЗ ЛІМІТІВ ТОЧОК ПОЯВИ
+zh=忽略刷新点上限
+
+en=Let more enemies crowd into the same spots.
+fr=Laisse plus d'ennemis s'entasser aux mêmes endroits.
+it=Più nemici possono affollare gli stessi punti.
+de=Mehr Gegner dürfen sich an denselben Punkten drängen.
+es=Permite que más enemigos se agrupen en los mismos puntos.
+nb=La flere fiender samles på de samme stedene.
+nl=Laat meer vijanden op dezelfde plekken samenkomen.
+sv=Låt fler fiender trängas på samma platser.
+da=Lad flere fjender stimle sammen på de samme steder.
+ru=Позволяет большему числу врагов скапливаться в одних местах.
+uk=Дозволяє більшій кількості ворогів скупчуватися в тих самих точках.
+zh=允许更多敌人聚集在同一地点。
+
+en=SCALE SPAWN SPOTS
+fr=RÉPARTIR LES APPARITIONS
+it=SCALA PUNTI DI COMPARSA
+de=SPAWNPUNKTE SKALIEREN
+es=ESCALAR PUNTOS DE APARICIÓN
+nb=SKALER STARTPUNKTER
+nl=SPAWNPLEKKEN SCHALEN
+sv=SKALA SPAWNPUNKTER
+da=SKALÉR SPAWNPUNKTER
+ru=РАСПРЕДЕЛЯТЬ ПО ТОЧКАМ
+uk=РОЗПОДІЛЯТИ ПО ТОЧКАХ
+zh=按比例分配刷新点
+
+en=Spread the extra enemies over the usual spots.
+fr=Répartit les ennemis en plus sur les points habituels.
+it=Distribuisce i nemici extra sui soliti punti.
+de=Die zusätzlichen Gegner auf die üblichen Punkte verteilen.
+es=Reparte los enemigos extra entre los puntos habituales.
+nb=Fordel de ekstra fiendene over de vanlige stedene.
+nl=Verdeel de extra vijanden over de gebruikelijke plekken.
+sv=Fördela de extra fienderna över de vanliga platserna.
+da=Fordel de ekstra fjender over de sædvanlige steder.
+ru=Распределять дополнительных врагов по обычным точкам.
+uk=Розподіляти додаткових ворогів по звичайних точках.
+zh=将额外敌人分散到常规刷新点。
