@@ -112,7 +112,7 @@ const Sig kSigs[] = {
     {scc::VA(0x006A20AF, 0x006A2345), "33 C0 39 81 8C 03 00 00 74 0E 8B 91 E4 03 00 00 3B 91 AC 03 00 00 7C 03", "group below max"},
     {scc::VA(0x006A20CB, 0x006A2361), "33 C0 39 81 8C 03 00 00 74 0E 8B 91 E4 03 00 00 3B 91 A8 03 00 00 7C 03", "group below min"},
 };
-const char* SigHex(const Sig& s) { return s.ubi && scc::GameBuild() == scc::BUILD_UBI2015 ? s.ubi : s.hex; }
+const char* SigHex(const Sig& s) { return s.ubi && scc::UbiLayout() ? s.ubi : s.hex; }
 
 const char* ModeName(int m) {
     switch (m) {
@@ -539,6 +539,7 @@ void Install() {
     const DWORD vts[] = {VT_CoopSpawner, VT_FaceoffSpawner, VT_HunterSpawner, VT_MultiBBHunterSpawner,
                          VT_RussianSpySpawner};
     for (DWORD vt : vts) {
+        if (!vt) { Log("Spawner vtable is unmapped on this build; disabled"); ok = false; continue; }
         if (*reinterpret_cast<DWORD*>(vt + SLOT_Init) != FN_SpawnerInit) {
             Log("%s spawner vtable %08lX slot +0x168 is %08lX, expected %08lX; disabled", ClassName(vt), vt,
                 *reinterpret_cast<DWORD*>(vt + SLOT_Init), FN_SpawnerInit);
